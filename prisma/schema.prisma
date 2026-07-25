@@ -1,0 +1,362 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+  previewFeatures = ["driverAdapters", "partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model category {
+  id          String     @id @db.Uuid
+  name        String?    @db.VarChar
+  description String?
+  created_at  DateTime?  @default(now()) @db.Timestamp(6)
+  products    products[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model email_verification {
+  id                String    @id @db.Uuid
+  user_id           String?   @db.Uuid
+  verification_code String?
+  expires_at        DateTime? @db.Timestamp(6)
+  created_at        DateTime? @default(now()) @db.Timestamp(6)
+  users             users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([user_id], map: "idx_email_verification_user_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model inventory {
+  id             String    @id @db.Uuid
+  product_id     String?   @db.Uuid
+  stock_quantity BigInt?
+  minimum_stock  BigInt?
+  updated_at     DateTime? @db.Timestamp(6)
+  products       products? @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([product_id], map: "idx_inventory_product_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model inventory_tracking {
+  id               String          @id @db.Uuid
+  product_id       String?         @db.Uuid
+  user_id          String?         @db.Uuid
+  quantity         BigInt?
+  transaction_type inventory_type?
+  created_at       DateTime?       @default(now()) @db.Timestamp(6)
+  products         products?       @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users            users?          @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([created_at], map: "idx_inventory_tracking_created_at")
+  @@index([product_id], map: "idx_inventory_tracking_product_id")
+  @@index([user_id], map: "idx_inventory_tracking_user_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model login_sessions {
+  id            String    @id @db.Uuid
+  user_id       String?   @db.Uuid
+  refresh_token String?
+  expires_at    DateTime? @db.Timestamp(6)
+  created_at    DateTime? @default(now()) @db.Timestamp(6)
+  users         users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([user_id], map: "idx_login_sessions_user_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model mpesa_transactions {
+  id                   String    @id @db.Uuid
+  payment_id           String?   @db.Uuid
+  phone                String?
+  checkout_request_id  String?   @db.VarChar
+  mpesa_receipt_number String?   @db.VarChar
+  transaction_date     DateTime? @db.Timestamp(6)
+  payments             payments? @relation(fields: [payment_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([payment_id], map: "idx_mpesa_transactions_payment_id")
+  @@index([mpesa_receipt_number], map: "idx_mpesa_transactions_receipt_number")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model passwords {
+  id            String    @id @db.Uuid
+  user_id       String?   @db.Uuid
+  password_hash String?
+  created_at    DateTime? @default(now()) @db.Timestamp(6)
+  updated_at    DateTime? @db.Timestamp(6)
+  users         users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([user_id], map: "idx_passwords_user_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payments {
+  id                 String               @id @db.Uuid
+  sale_id            String?              @db.Uuid
+  user_id            String?              @db.Uuid
+  method             payment_method_enum?
+  amount             Decimal?             @db.Decimal
+  status             payment_status_enum?
+  created_at         DateTime?            @default(now()) @db.Timestamp(6)
+  mpesa_transactions mpesa_transactions[]
+  sales              sales?               @relation(fields: [sale_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users              users?               @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([sale_id], map: "idx_payments_sale_id")
+  @@index([status], map: "idx_payments_status")
+  @@index([user_id], map: "idx_payments_user_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model petty_cash {
+  id          String           @id @db.Uuid
+  user_id     String?          @db.Uuid
+  description String?
+  amount      Decimal?         @db.Decimal
+  type        petty_cash_type?
+  created_at  DateTime?        @default(now()) @db.Timestamp(6)
+  users       users?           @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([created_at], map: "idx_petty_cash_created_at")
+  @@index([type], map: "idx_petty_cash_type")
+  @@index([user_id], map: "idx_petty_cash_user_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model products {
+  id                 String               @id @db.Uuid
+  category_id        String?              @db.Uuid
+  supplier_id        String?              @db.Uuid
+  tax_id             String?              @db.Uuid
+  barcode            String?
+  name               String?              @db.VarChar
+  description        String?
+  buying_price       Decimal?             @db.Decimal
+  selling_price      Decimal?             @db.Decimal
+  unit               BigInt?
+  status             product_status?
+  image_url          String?
+  created_at         DateTime?            @default(now()) @db.Timestamp(6)
+  updated_at         DateTime?            @db.Timestamp(6)
+  inventory          inventory[]
+  inventory_tracking inventory_tracking[]
+  category           category?            @relation(fields: [category_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  supplier           supplier?            @relation(fields: [supplier_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tax_rates          tax_rates?           @relation(fields: [tax_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  purchase_items     purchase_items[]
+  return_items       return_items[]
+  returns            returns[]
+  sale_items         sale_items[]
+
+  @@index([barcode], map: "idx_products_barcode")
+  @@index([category_id], map: "idx_products_category_id")
+  @@index([status], map: "idx_products_status")
+  @@index([supplier_id], map: "idx_products_supplier_id")
+  @@index([tax_id], map: "idx_products_tax_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model purchase_items {
+  id           String     @id @db.Uuid
+  purchase_id  String?    @db.Uuid
+  product_id   String?    @db.Uuid
+  quantity     BigInt?
+  buying_price Decimal?   @db.Decimal
+  subtotal     Decimal?   @db.Decimal
+  products     products?  @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  purchases    purchases? @relation(fields: [purchase_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([product_id], map: "idx_purchase_items_product_id")
+  @@index([purchase_id], map: "idx_purchase_items_purchase_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model purchases {
+  id             String           @id @db.Uuid
+  supplier_id    String?          @db.Uuid
+  user_id        String?          @db.Uuid
+  invoice_number String?          @db.VarChar
+  total_amount   Decimal?         @db.Decimal
+  status         purchase_status?
+  purchase_date  DateTime?        @db.Date
+  created_at     DateTime?        @default(now()) @db.Timestamp(6)
+  purchase_items purchase_items[]
+  supplier       supplier?        @relation(fields: [supplier_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users          users?           @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([created_at], map: "idx_purchases_created_at")
+  @@index([status], map: "idx_purchases_status")
+  @@index([supplier_id], map: "idx_purchases_supplier_id")
+  @@index([user_id], map: "idx_purchases_user_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model return_items {
+  id         String    @id @db.Uuid
+  return_id  String?   @db.Uuid
+  product_id String?   @db.Uuid
+  quantity   BigInt?
+  unit_price Decimal?  @db.Decimal
+  subtotal   Decimal?  @db.Decimal
+  products   products? @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  returns    returns?  @relation(fields: [return_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([product_id], map: "idx_return_items_product_id")
+  @@index([return_id], map: "idx_return_items_return_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model returns {
+  id            String         @id @db.Uuid
+  sale_id       String?        @db.Uuid
+  user_id       String?        @db.Uuid
+  product_id    String?        @db.Uuid
+  reason        String?
+  refund_amount Decimal?       @db.Decimal
+  status        return_status?
+  created_at    DateTime?      @default(now()) @db.Timestamp(6)
+  return_items  return_items[]
+  products      products?      @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sales         sales?         @relation(fields: [sale_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users         users?         @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([product_id], map: "idx_returns_product_id")
+  @@index([sale_id], map: "idx_returns_sale_id")
+  @@index([status], map: "idx_returns_status")
+  @@index([user_id], map: "idx_returns_user_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model sale_items {
+  id         String    @id @db.Uuid
+  sale_id    String?   @db.Uuid
+  product_id String?   @db.Uuid
+  quantity   BigInt?
+  unit_price Decimal?  @db.Decimal
+  subtotal   Decimal?  @db.Decimal
+  products   products? @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sales      sales?    @relation(fields: [sale_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([product_id], map: "idx_sale_items_product_id")
+  @@index([sale_id], map: "idx_sale_items_sale_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model sales {
+  id             String               @id @db.Uuid
+  user_id        String?              @db.Uuid
+  subtotal       Decimal?             @db.Decimal
+  discount       Decimal?             @db.Decimal
+  tax            Decimal?             @db.Decimal
+  total          Decimal?             @db.Decimal
+  payment_method payment_method_enum?
+  amount_paid    Decimal?             @db.Decimal
+  balance        Decimal?             @db.Decimal
+  created_at     DateTime?            @default(now()) @db.Timestamp(6)
+  payments       payments[]
+  returns        returns[]
+  sale_items     sale_items[]
+  users          users?               @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([created_at], map: "idx_sales_created_at")
+  @@index([payment_method], map: "idx_sales_payment_method")
+  @@index([user_id], map: "idx_sales_user_id")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model supplier {
+  id           String      @id @db.Uuid
+  comapny_name String?     @db.VarChar
+  phone        String?
+  email        String?     @db.VarChar
+  address      String?
+  created_at   DateTime?   @default(now()) @db.Timestamp(6)
+  products     products[]
+  purchases    purchases[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model tax_rates {
+  id         String     @id @db.Uuid
+  name       String?    @db.VarChar
+  rate       Decimal?   @db.Decimal
+  created_at DateTime?  @default(now()) @db.Timestamp(6)
+  products   products[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model users {
+  id                 String               @id @db.Uuid
+  username           String?              @db.VarChar
+  email              String               @unique @db.VarChar
+  role               user_role
+  is_verified        Boolean?             @default(false)
+  is_active          Boolean?             @default(true)
+  created_at         DateTime?            @default(now()) @db.Timestamp(6)
+  updated_at         DateTime?            @db.Timestamp(6)
+  email_verification email_verification[]
+  inventory_tracking inventory_tracking[]
+  login_sessions     login_sessions[]
+  passwords          passwords[]
+  payments           payments[]
+  petty_cash         petty_cash[]
+  purchases          purchases[]
+  returns            returns[]
+  sales              sales[]
+}
+
+enum inventory_type {
+  purchase
+  sale
+  return
+  adjustment
+  damage
+}
+
+enum payment_method_enum {
+  cash
+  mpesa
+}
+
+enum payment_status_enum {
+  paid
+  pending
+  failed
+  refunded
+}
+
+enum petty_cash_type {
+  IN
+  OUT
+}
+
+enum product_status {
+  active
+  inactive
+  discontinued
+}
+
+enum purchase_status {
+  pending
+  received
+  cancelled
+}
+
+enum return_status {
+  pending
+  approved
+  rejected
+  completed
+}
+
+enum user_role {
+  superadmin
+  admin
+  staff
+}
