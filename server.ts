@@ -1,51 +1,60 @@
-import  express from "express";
-import cors from "cors"
-import dotenv from 'dotenv'
-import helmet from 'helmet'
-import cluster, { Worker} from "node:cluster";
-const os = require('os')
-// can use common or es both will be compiled to common wwhen build from ts to js
-// import { prisma } from "./src/lib/prisma";
+import "reflect-metadata";
 
+import cluster, { Worker } from "node:cluster";
+import * as os from "node:os";
+import { env } from "./src/lib/Env";
+import { createApp } from "./src/lib/CreateApp";
 
-dotenv.config()
+const PORT = env.PORT;
+const reserveCpus = Number(env.RESERVE) || 1;
+const MAX_RESTARTS = env.ALLOWED_WORKER_RETRIES;
+const restartTracker = new Map<number, number>();
 
+if (cluster.isPrimary) {
+  const numCpus = os.cpus().length;
 
-const PORT = process.env.PORT
-const reserveCpus= Number(process.env.RESERVE) || 1
+  const numCpusToUse = Math.max(1, numCpus - reserveCpus);
 
-// running wokers using cluster
-if(cluster.isPrimary){
-    const numCpus= os.cpus().length
+  console.log(`Total CPUs: ${numCpus} will run ${numCpusToUse} workers.`);
 
-    const numCpusToUse= Math.max(1, numCpus-reserveCpus)
+  for (let i = 0; i < numCpusToUse; i++) {
+    cluster.fork();
+  }
 
-     console.log(`Total CPUs: ${numCpus} will run ${numCpusToUse} workers.`);
+  cluster.on("exit", (worker: Worker) => {
+    console.log(`Worker ${worker.process.pid} down. Rollback..`);
+    const crashes = restartTracker.get(worker.id) || 0;
 
-     for(let i=0; i< numCpusToUse; i++){
-      cluster.fork()
-     }
+    restartTracker.delete(worker.id);
+    if (crashes >= MAX_RESTARTS) {
+      console.error(
+        `Worker ${worker.process.pid} exceeded max restart attempts`,
+      );
 
-     cluster.on('exit', (worker:Worker)=>{
-       console.log(`Worker ${worker.process.pid} down. Rollback..`);
-       cluster.fork();
-     })
+      return;
+    }
 
-}else{
-const app = express()
+    const newWorker = cluster.fork();
+    restartTracker.set(newWorker.id, crashes + 1);
 
-app.use(cors())
-app.use(helmet())
-app.use(express.json())
-app.use(express.urlencoded({ extended:true}))
+    console.log(
+      `Restarted worker as ${newWorker.process.pid} (attempt ${crashes + 1}/${MAX_RESTARTS})`,
+    );
+  });
+} else {
+  const BootStrapApp = async () => {
+    try {
+      const app = createApp();
 
-app.get('/', (req, res)=>{
-  res.status(200).json({'message':'backend api up and up!'})
-})
-
-app.listen(PORT, ()=>{
-  console.log(`Worker ${process.pid} running on port ${PORT}`) 
-})
-
+      app.listen(PORT, () => {
+        console.log(
+          `Worker ${process.pid} started and  running on:http://localhost:${PORT}`,
+        );
+      });
+    } catch (error) {
+      console.error("Failed to bootstrap worker:", error);
+      process.exit(1);
+    }
+  };
+  BootStrapApp();
 }
-
