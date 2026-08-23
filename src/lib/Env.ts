@@ -14,6 +14,9 @@ const envSchema = z.object({
   DATABASE_URI: requiredString,
   REFRESH_TOKEN_SECRET: requiredString,
   ACCESS_TOKEN_SECRET: requiredString,
+  ACCESS_TOKEN_EXPIRY: z.string().default("15m"),
+  REFRESH_TOKEN_EXPIRY: z.string().default("7d"),
+  COOKIE_SECRET: requiredString,
   ALLOWED_WORKER_RETRIES: z.coerce.number().default(5),
 });
 

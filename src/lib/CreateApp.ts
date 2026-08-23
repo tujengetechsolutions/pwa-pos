@@ -4,6 +4,7 @@ import { GlobalErrorHandler } from "../utils/GlobalErrorHandler";
 import { env } from "./Env";
 import cors from "cors";
 import helmet from "helmet";
+import cookieParser from "cookie-parser";
 import authRouter from "../shared/routes/AuthRoutes";
 
 export const createApp = (): Express => {
@@ -18,6 +19,7 @@ export const createApp = (): Express => {
     }),
   );
   app.use(express.urlencoded({ extended: true }));
+  app.use(cookieParser(env.COOKIE_SECRET));
 
   app.get("/health", (req, res) => {
     res.status(200).json({ message: "backend api up and up!" });
